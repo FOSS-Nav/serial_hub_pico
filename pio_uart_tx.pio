@@ -1,0 +1,17 @@
+;
+; 8N1 UART transmitter for the Serial Hub.
+;
+; OUT and side-set are both mapped to the TX pin.  The state machine
+; transmits one bit every 8 PIO cycles, so the clock divider is
+; sysclk / (8 * baud).
+;
+.pio_version 0
+
+.program uart_tx
+.side_set 1 opt
+
+    pull       side 1 [7]  ; stop bit / idle, stall until a byte is available
+    set x, 7   side 0 [7]  ; start bit, preload 8-bit counter
+bitloop:
+    out pins, 1            ; shift out one data bit (LSB first)
+    jmp x-- bitloop [6]    ; 8 cycles per bit

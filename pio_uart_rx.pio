@@ -1,0 +1,25 @@
+;
+; 8N1 UART receiver for the Serial Hub.
+;
+; Samples the RX pin at the middle of each bit.  Framing errors and break
+; conditions are discarded.  The eight data bits are left-justified in the
+; ISR, matching the pico-examples UART RX program.
+;
+.pio_version 0
+
+.program uart_rx
+
+start:
+    wait 0 pin 0        ; wait for the start bit
+    set x, 7 [10]       ; delay to the middle of the first data bit
+bitloop:
+    in pins, 1          ; sample one data bit (LSB first)
+    jmp x-- bitloop [6] ; 8 cycles per bit
+    jmp pin good_stop   ; stop bit must be high
+
+    irq 4 rel           ; framing error / break: discard the byte
+    wait 1 pin 0
+    jmp start
+
+good_stop:
+    push                ; push the completed byte into the RX FIFO
